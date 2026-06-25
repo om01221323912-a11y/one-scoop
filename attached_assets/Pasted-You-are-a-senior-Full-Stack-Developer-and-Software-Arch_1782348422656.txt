@@ -1,0 +1,226 @@
+You are a senior Full-Stack Developer and Software Architect.
+
+**IMPORTANT — READ CAREFULLY BEFORE MAKING ANY CHANGES**
+
+I will provide you with a ZIP file containing an existing project.
+
+Your task is to **review, improve, fix, and extend the existing project ONLY**.
+
+### STRICT RULES
+
+* DO NOT create a new project.
+* DO NOT rebuild the application from scratch.
+* DO NOT replace the existing architecture unless absolutely necessary.
+* DO NOT redesign the entire UI.
+* DO NOT remove any existing features.
+* DO NOT change working functionality.
+* DO NOT overwrite the current project structure.
+* DO NOT create a different implementation when the current one can be improved.
+* Work directly on the files inside the provided ZIP project.
+* Preserve all existing pages, components, layouts, routes, database structures, and business logic whenever possible.
+
+Before making any changes:
+
+1. Analyze the entire codebase.
+2. Understand the current architecture.
+3. Understand the database structure and relationships.
+4. Identify bugs and missing functionality.
+5. Implement improvements on top of the existing codebase.
+
+---
+
+# Required Tasks
+
+## 1. Complete Content Management From Admin Panel
+
+Review the entire website and ensure that all editable content can be managed from the admin dashboard.
+
+This includes:
+
+* Headings
+* Titles
+* Button labels
+* Product descriptions
+* Homepage content
+* Marketing sections
+* Footer content
+* Contact information
+* Policies
+* Any hardcoded text
+
+The administrator should be able to update website content without editing code.
+
+---
+
+## 2. Improve Payment System
+
+Add two payment methods:
+
+### Cash on Delivery (COD)
+
+### Online Payment
+
+While creating or editing a product, add an admin option to control payment availability:
+
+* Enable Online Payment
+* Disable Online Payment
+
+This should allow:
+
+* COD only
+* Online Payment only
+* Both methods
+
+The payment options displayed during checkout must respect the product settings.
+
+---
+
+## 3. Fix OTP Verification
+
+Currently OTP verification is not working correctly during account registration.
+
+Tasks:
+
+* Find the root cause.
+* Fix OTP delivery.
+* Ensure OTP messages are actually sent.
+* Add proper validation and error handling.
+* Improve user experience during verification.
+* Prevent duplicate OTP requests and abuse.
+
+---
+
+## 4. Order Notification Emails
+
+Whenever a new order is created:
+
+* Automatically send an email notification to the admin.
+* Include full order details.
+* Ensure delivery is reliable.
+* Add proper error logging if email sending fails.
+
+---
+
+## 5. WhatsApp Messaging From Admin Dashboard
+
+Add WhatsApp communication tools inside the admin panel.
+
+The admin should be able to:
+
+* Open a WhatsApp chat with a customer.
+* Send predefined messages.
+* Send order updates.
+* Access customer WhatsApp communication directly from customer and order pages.
+
+---
+
+## 6. Floating WhatsApp Button
+
+Add a floating WhatsApp button to the website.
+
+Requirements:
+
+* Visible on all pages.
+* Mobile responsive.
+* Desktop responsive.
+* Opens a chat with the business WhatsApp number.
+* Professional appearance and positioning.
+
+---
+
+## 7. Discount Coupon System
+
+Create a complete coupon management system.
+
+Features:
+
+* Create coupon codes.
+* Percentage discounts.
+* Fixed amount discounts.
+* Expiration date.
+* Usage limits.
+* Enable/disable coupons.
+* Coupon validation.
+* Apply coupon during checkout.
+* Admin coupon management page.
+
+---
+
+## 8. Order Tracking System
+
+Create a complete order tracking feature.
+
+Add a "Track Order" link in the Navbar.
+
+Order statuses should include:
+
+* Pending
+* Confirmed
+* Processing
+* Shipped
+* Delivered
+* Cancelled
+
+Requirements:
+
+* Customers can track their orders.
+* Admin can update order status.
+* Tracking page should show order progress clearly.
+* Mobile-friendly UI.
+
+---
+
+## 9. Mobile Responsiveness
+
+Review the entire website and fix all responsive issues.
+
+Test and optimize for:
+
+* Mobile devices
+* Tablets
+* Desktop screens
+
+Fix:
+
+* Broken layouts
+* Overflow issues
+* Alignment issues
+* Navigation issues
+* Button sizing
+* Typography scaling
+* Product cards
+* Checkout pages
+* Admin dashboard responsiveness
+
+---
+
+## 10. Quality Assurance & Testing
+
+Before completing the task:
+
+* Test user registration.
+* Test OTP verification.
+* Test login/logout.
+* Test checkout process.
+* Test all payment methods.
+* Test coupon functionality.
+* Test order tracking.
+* Test admin dashboard.
+* Test WhatsApp integrations.
+* Test email notifications.
+* Test responsiveness on multiple screen sizes.
+
+---
+
+## Final Delivery Requirements
+
+* Keep the existing project structure intact.
+* Do not create a replacement project.
+* Do not remove existing functionality.
+* Maintain backward compatibility.
+* Document every file changed.
+* Explain why each change was made.
+* Fix bugs without introducing new ones.
+* Deliver production-ready code.
+
+The goal is to improve and complete the existing project, not rebuild it.
