@@ -81,12 +81,6 @@ function SupplementFallback() {
   );
 }
 
-const homeProducts = [
-  { id: 1, name: "RAW ISOLATE", subtitle: "25G Protein / 0 Sugar", price: 54.99, badge: "BEST SELLER", category: "protein", img: "https://lh3.googleusercontent.com/aida-public/AB6AXuBLYFmEfyDIJVgVJKNpeArPGYXUAWyAnnr4rY38WZwY5EBKz8gnk8EjRWj0C4GXA2SYKJQYebZKBoVwB5QeMa-6wOhHULG9Tt3w4tqL-u6uNFcX0LOz2Mb4juu8SJTZ38jMdn-Csielkuw4SOyWXGgIbl3Sp3L5mFErHipt5W6mGwQBBzXEDikJXljJo79J-xDJhcoXJ_zlZWxMgY1IRaBMrKcnLAZZQ-uO3SVwU3sqwCLRtpHTcEWcC7WhEPQ2LK8E5-3Vu7m7stk" },
-  { id: 2, name: "PRE-IGNITE 2.0", subtitle: "Focus / Pump / Energy", price: 44.99, badge: null, category: "energy", img: "https://lh3.googleusercontent.com/aida-public/AB6AXuCyjWq0e8QUuXQZQYxP2BVVEARK_Uafz3OlMmmqQt-c-AajVw-G57704xfH6_mvQGBTsomEYabeV7H11NEJANF6I_TebnSDncMjur570PR5xkalegD_WS2fNH7jZ3RRIXM6ME1F2EYKtKDIM9cWvQAiNvyvomuqnFlt13tDqrRGDCzkipdIx2kz-XqP6X7uSOBQVokLytw-frTp1jf2ELWabWhMmBc-TUcK-ghFHxZ_biz2ItneHpJkVKAn_92tP2-6ilYwrYpR7FI" },
-  { id: 3, name: "CREATINE PURE", subtitle: "5G Micronized Monohydrate", price: 29.99, badge: null, category: "recovery", img: "https://lh3.googleusercontent.com/aida-public/AB6AXuDhXCDafp1HXAWBWT8zARSiK-Fn1A-ntULOUAVJRFlvVsPggqrmVue84mZHxpGbm1E4Rg4aL4HZoz7g74WRhFQMeqSwt-a-WB07GgsIIFUPnuWM-my72gdY3Niqvm-AOPItu07CJmC5CGo14hh1mKuOqLqIhzB-igI4skiBktq9UV7rXTDXyNEOru1eSJWT91HeaIcKAj0bcv29c_R7ho--Dc413lBdB0qk7wv2j58Z2qXQlMf4RSdqmErmja3LKX7zPc2YFbFgRj8" },
-  { id: 5, name: "STEEL SHAKER", subtitle: "Premium 700ml Shaker", price: 19.99, badge: null, category: "gear", img: "https://lh3.googleusercontent.com/aida-public/AB6AXuBRPkwUg7NXNprZF76Nsgk8u14CqyCUo6Vj-LzFaNm8JZtcQwG23H0qqw7xGorSjxgaN-9tEJM8-HNw79qnm_AdxFlIZMy9JaTItnCrNCunBrZZbgJhUXp9lYU0yNvTAUBLJ3TVksiUhJQzr2njxo2x70xccSOGFzCCvas1lG_LuDWwrJhkcqIgDm2T970LjMUp_WCwdo67Xpqu2Ioxrg-sw617sxBDLdn-UWmlIReNT8FQRwuZ8HilPSSC7WIyKfOznnOk34hMgJw" },
-];
 
 interface HomeProps {
   setPage: (page: Page) => void;
@@ -184,6 +178,13 @@ export default function Home({ setPage }: HomeProps) {
   const [email, setEmail] = useState("");
   const [newsletterMsg, setNewsletterMsg] = useState("");
   const [newsletterSending, setNewsletterSending] = useState(false);
+  const [homeProducts, setHomeProducts] = useState<{ id: number; name: string; subtitle: string; price: number; badge: string | null; category: string; img: string }[]>([]);
+
+  useEffect(() => {
+    api.products.list().then((data) => {
+      setHomeProducts(data.slice(0, 4));
+    }).catch(() => {});
+  }, []);
 
   function handleHomeAdd(product: typeof homeProducts[0]) {
     addItem(product);
@@ -331,7 +332,7 @@ export default function Home({ setPage }: HomeProps) {
                 </div>
                 <div className="p-4 border-x border-b" style={{ borderColor: "rgba(255,255,255,0.05)" }}>
                   <h4 className="font-black italic text-sm tracking-tight mb-1 uppercase text-white">{product.name}</h4>
-                  <p className="text-xs font-bold mb-4" style={{ color: "#FF1E42" }}>${product.price.toFixed(2)}</p>
+                  <p className="text-xs font-bold mb-4" style={{ color: "#FF1E42" }}>${Number(product.price).toFixed(2)}</p>
                   <button
                     className="w-full py-3 text-[10px] font-black italic tracking-widest uppercase transition-colors"
                     style={{
