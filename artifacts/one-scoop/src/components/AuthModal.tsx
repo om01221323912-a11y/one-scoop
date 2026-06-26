@@ -35,10 +35,9 @@ export default function AuthModal({ open, onClose, setPage, initialView = "login
   }, [open, initialView, pendingEmail]);
 
   useEffect(() => {
-    if (resendCooldown > 0) {
-      const t = setTimeout(() => setResendCooldown((c) => c - 1), 1000);
-      return () => clearTimeout(t);
-    }
+    if (resendCooldown <= 0) return undefined;
+    const t = setTimeout(() => setResendCooldown((c) => c - 1), 1000);
+    return () => clearTimeout(t);
   }, [resendCooldown]);
 
   if (!open) return null;

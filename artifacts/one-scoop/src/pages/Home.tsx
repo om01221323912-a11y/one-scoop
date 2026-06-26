@@ -170,6 +170,7 @@ function ThreeScene({ onError }: { onError: () => void }) {
       };
     } catch {
       onError();
+      return undefined;
     }
   }, [onError]);
 
