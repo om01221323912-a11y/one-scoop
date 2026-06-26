@@ -162,7 +162,7 @@ export default function AdminDashboard({ setPage }: AdminDashboardProps) {
   function openWhatsApp(order: Order) {
     if (!order.customerPhone) { alert("No phone number for this customer"); return; }
     const phone = order.customerPhone.replace(/\D/g, "");
-    const msg = encodeURIComponent(`Hello ${order.customerName || ""}! 👋\n\nYour ONE SCOOP order #${order.id} status: *${order.status.toUpperCase()}*\n\nTotal: $${order.total.toFixed(2)}\n\nThank you for choosing ONE SCOOP! 💪`);
+    const msg = encodeURIComponent(`Hello ${order.customerName || ""}! 👋\n\nYour ONE SCOOP order #${order.id} status: *${order.status.toUpperCase()}*\n\nTotal: $${Number(order.total).toFixed(2)}\n\nThank you for choosing ONE SCOOP! 💪`);
     window.open(`https://wa.me/${phone}?text=${msg}`, "_blank");
   }
 
@@ -312,8 +312,8 @@ export default function AdminDashboard({ setPage }: AdminDashboardProps) {
                           <p className="font-bold text-xs" style={{ color: "#9ca3af" }}>{order.items?.length || 0} item(s)</p>
                         </td>
                         <td style={cellStyle}>
-                          <p className="font-black text-sm" style={{ color: "#e31837" }}>${order.total?.toFixed(2)}</p>
-                          {order.discount > 0 && <p className="font-bold text-[10px]" style={{ color: "#22c55e" }}>-${order.discount?.toFixed(2)}</p>}
+                          <p className="font-black text-sm" style={{ color: "#e31837" }}>${Number(order.total).toFixed(2)}</p>
+                          {Number(order.discount) > 0 && <p className="font-bold text-[10px]" style={{ color: "#22c55e" }}>-${Number(order.discount).toFixed(2)}</p>}
                         </td>
                         <td style={cellStyle}>
                           <span className="font-bold text-xs uppercase px-2 py-1" style={{ backgroundColor: order.paymentMethod === "cod" ? "rgba(245,158,11,0.1)" : "rgba(59,130,246,0.1)", color: order.paymentMethod === "cod" ? "#f59e0b" : "#3b82f6" }}>
@@ -425,7 +425,7 @@ export default function AdminDashboard({ setPage }: AdminDashboardProps) {
                     <img src={product.img} alt={product.name} className="w-full h-32 object-cover mb-3" style={{ backgroundColor: "#2a2a2a" }} />
                     <p className="font-black uppercase text-white leading-tight" style={{ fontFamily: "'Bebas Neue', 'Inter', sans-serif" }}>{product.name}</p>
                     <p className="font-bold text-xs mb-1" style={{ color: "#6b7280" }}>{product.subtitle}</p>
-                    <p className="font-black text-lg mb-1" style={{ color: "#e31837" }}>${product.price.toFixed(2)}</p>
+                    <p className="font-black text-lg mb-1" style={{ color: "#e31837" }}>${Number(product.price).toFixed(2)}</p>
                     <p className="font-bold text-[10px] uppercase mb-3" style={{ color: "#ad8886" }}>{product.category}{product.badge ? ` · ${product.badge}` : ""}</p>
                     <div className="flex gap-2">
                       <button onClick={() => { setEditingProduct(product); setEditFields({}); }} className="flex-grow font-black uppercase py-2 text-white text-xs" style={{ backgroundColor: "#3b82f6", fontFamily: "'Bebas Neue', 'Inter', sans-serif" }}>EDIT</button>
@@ -509,12 +509,12 @@ export default function AdminDashboard({ setPage }: AdminDashboardProps) {
                           </td>
                           <td style={cellStyle}>
                             <p className="font-black text-white">
-                              {coupon.discountType === "percentage" ? `${coupon.discountValue}%` : `$${coupon.discountValue}`}
+                              {coupon.discountType === "percentage" ? `${Number(coupon.discountValue)}%` : `$${Number(coupon.discountValue).toFixed(2)}`}
                             </p>
                             <p className="font-bold text-[10px]" style={{ color: "#6b7280" }}>{coupon.discountType}</p>
                           </td>
                           <td style={cellStyle}>
-                            <p className="font-bold text-sm" style={{ color: "#9ca3af" }}>{coupon.minOrderAmount > 0 ? `$${coupon.minOrderAmount}` : "None"}</p>
+                            <p className="font-bold text-sm" style={{ color: "#9ca3af" }}>{Number(coupon.minOrderAmount) > 0 ? `$${Number(coupon.minOrderAmount).toFixed(2)}` : "None"}</p>
                           </td>
                           <td style={cellStyle}>
                             <p className="font-bold text-sm text-white">{coupon.usedCount} / {coupon.usageLimit ?? "∞"}</p>

@@ -241,7 +241,7 @@ export default function OrderTracking({ setPage }: OrderTrackingProps) {
                       <p className="font-bold text-xs" style={{ color: "#6b7280" }}>×{item.quantity}</p>
                     </div>
                     <p className="font-black text-sm" style={{ color: "#e31837" }}>
-                      ${(item.price * item.quantity).toFixed(2)}
+                      ${(Number(item.price) * item.quantity).toFixed(2)}
                     </p>
                   </div>
                 ))}
@@ -249,22 +249,22 @@ export default function OrderTracking({ setPage }: OrderTrackingProps) {
 
               <div className="space-y-2 pt-3 border-t" style={{ borderColor: "#353535" }}>
                 <div className="flex justify-between font-bold text-sm" style={{ color: "#ad8886" }}>
-                  <span>Subtotal</span><span>${order.subtotal.toFixed(2)}</span>
+                  <span>Subtotal</span><span>${Number(order.subtotal).toFixed(2)}</span>
                 </div>
-                {order.discount > 0 && (
+                {Number(order.discount) > 0 && (
                   <div className="flex justify-between font-bold text-sm" style={{ color: "#22c55e" }}>
                     <span>Discount {order.couponCode ? `(${order.couponCode})` : ""}</span>
-                    <span>-${order.discount.toFixed(2)}</span>
+                    <span>-${Number(order.discount).toFixed(2)}</span>
                   </div>
                 )}
                 <div className="flex justify-between font-bold text-sm" style={{ color: "#ad8886" }}>
-                  <span>Shipping</span><span>{order.shipping === 0 ? "FREE" : `$${order.shipping.toFixed(2)}`}</span>
+                  <span>Shipping</span><span>{Number(order.shipping) === 0 ? "FREE" : `$${Number(order.shipping).toFixed(2)}`}</span>
                 </div>
                 <div className="flex justify-between font-bold text-sm" style={{ color: "#ad8886" }}>
-                  <span>Tax</span><span>${order.tax.toFixed(2)}</span>
+                  <span>Tax</span><span>${Number(order.tax).toFixed(2)}</span>
                 </div>
                 <div className="flex justify-between font-black text-lg pt-2 border-t" style={{ borderColor: "#353535", color: "#e31837" }}>
-                  <span>TOTAL</span><span>${order.total.toFixed(2)}</span>
+                  <span>TOTAL</span><span>${Number(order.total).toFixed(2)}</span>
                 </div>
               </div>
 
