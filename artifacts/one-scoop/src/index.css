@@ -102,3 +102,252 @@ body {
 .float-animation {
   animation: float 3s ease-in-out infinite;
 }
+
+/* ── Shop Page Styles ── */
+
+/* Skeleton loading animation */
+@keyframes shimmer {
+  0% { background-position: -400px 0; }
+  100% { background-position: 400px 0; }
+}
+
+.shop-skeleton {
+  background: linear-gradient(90deg, #1f2020 25%, #2a2a2a 50%, #1f2020 75%);
+  background-size: 800px 100%;
+  animation: shimmer 1.5s ease-in-out infinite;
+  border-radius: 12px;
+}
+
+/* Shop product card */
+.shop-card {
+  background: #1a1a1a;
+  border: 1px solid #2a2a2a;
+  border-radius: 14px;
+  overflow: hidden;
+  transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1),
+              box-shadow 0.3s cubic-bezier(0.4, 0, 0.2, 1),
+              border-color 0.3s ease;
+}
+
+.shop-card:hover {
+  transform: translateY(-6px);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.5), 0 0 0 1px rgba(227, 24, 55, 0.15);
+  border-color: rgba(227, 24, 55, 0.3);
+}
+
+.shop-card .card-img-wrap {
+  overflow: hidden;
+  background: #232323;
+  position: relative;
+}
+
+.shop-card .card-img-wrap img {
+  transition: transform 0.5s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.shop-card:hover .card-img-wrap img {
+  transform: scale(1.08);
+}
+
+/* Category pills */
+.cat-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 18px;
+  border-radius: 999px;
+  border: 1px solid #2a2a2a;
+  background: transparent;
+  color: #9ca3af;
+  font-weight: 600;
+  font-size: 13px;
+  cursor: pointer;
+  transition: all 0.25s ease;
+  white-space: nowrap;
+  user-select: none;
+}
+
+.cat-pill:hover {
+  border-color: #e31837;
+  color: #e4e2e1;
+  background: rgba(227, 24, 55, 0.06);
+}
+
+.cat-pill.active {
+  border-color: #e31837;
+  background: #e31837;
+  color: #fff;
+}
+
+/* Product detail modal */
+.shop-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  background: rgba(0, 0, 0, 0.8);
+  backdrop-filter: blur(8px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  animation: fadeIn 0.2s ease;
+}
+
+.shop-modal-content {
+  background: #1a1a1a;
+  border: 1px solid #2a2a2a;
+  border-radius: 16px;
+  max-width: 560px;
+  width: 100%;
+  max-height: 90vh;
+  overflow-y: auto;
+  animation: slideUp 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+@keyframes fadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes slideUp {
+  from { opacity: 0; transform: translateY(24px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+/* Line clamp for description */
+.line-clamp-2 {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+/* Search input */
+.shop-search {
+  background: #1f2020;
+  border: 1px solid #2a2a2a;
+  border-radius: 10px;
+  color: #e4e2e1;
+  padding: 10px 14px 10px 40px;
+  font-size: 14px;
+  width: 100%;
+  max-width: 400px;
+  transition: border-color 0.25s ease, box-shadow 0.25s ease;
+}
+
+.shop-search::placeholder {
+  color: #6b7280;
+}
+
+.shop-search:focus {
+  outline: none;
+  border-color: #e31837;
+  box-shadow: 0 0 0 3px rgba(227, 24, 55, 0.15);
+}
+
+/* Badge tag */
+.shop-badge {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  background: #e31837;
+  color: #fff;
+  font-size: 10px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  padding: 4px 10px;
+  border-radius: 6px;
+  z-index: 5;
+}
+
+/* Category tag on card */
+.shop-cat-tag {
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  color: #e31837;
+  opacity: 0.85;
+}
+
+/* Add to cart btn */
+.shop-atc-btn {
+  background: transparent;
+  border: 1px solid #2a2a2a;
+  color: #e4e2e1;
+  font-weight: 700;
+  font-size: 13px;
+  padding: 8px 14px;
+  border-radius: 8px;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.shop-atc-btn:hover {
+  border-color: #e31837;
+  background: rgba(227, 24, 55, 0.08);
+  color: #fff;
+}
+
+.shop-atc-btn.added {
+  border-color: #e31837;
+  background: #e31837;
+  color: #fff;
+}
+
+/* View details btn */
+.shop-details-btn {
+  background: transparent;
+  border: none;
+  color: #9ca3af;
+  font-weight: 600;
+  font-size: 13px;
+  padding: 8px 0;
+  cursor: pointer;
+  transition: color 0.2s ease;
+}
+
+.shop-details-btn:hover {
+  color: #e31837;
+}
+
+/* Modal primary button */
+.shop-modal-atc {
+  background: #e31837;
+  color: #fff;
+  font-weight: 700;
+  font-size: 15px;
+  padding: 12px 28px;
+  border-radius: 10px;
+  border: none;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  width: 100%;
+}
+
+.shop-modal-atc:hover {
+  background: #c91430;
+  transform: translateY(-1px);
+  box-shadow: 0 4px 16px rgba(227, 24, 55, 0.3);
+}
+
+.shop-modal-atc.added {
+  background: #22c55e;
+}
+
+/* Global scrollbar hiding utility */
+.hide-scrollbar {
+  -ms-overflow-style: none;  /* IE and Edge */
+  scrollbar-width: none;  /* Firefox */
+}
+.hide-scrollbar::-webkit-scrollbar {
+  display: none;             /* Chrome, Safari, Opera */
+}
+
+/* Global mobile layout overflow prevention */
+html, body {
+  max-width: 100vw;
+  overflow-x: hidden;
+}
+

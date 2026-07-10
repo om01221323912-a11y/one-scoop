@@ -10,6 +10,7 @@ export const productsTable = pgTable("products", {
   badge: text("badge"),
   img: text("img").notNull(),
   category: text("category").notNull().default("protein"),
+  description: text("description").notNull().default(""),
 });
 
 export const insertProductSchema = createInsertSchema(productsTable).omit({ id: true });

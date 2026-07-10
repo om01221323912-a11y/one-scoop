@@ -1,5 +1,6 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useCart } from "@/context/CartContext";
+import { useAuth } from "@/context/AuthContext";
 import { Page } from "@/App";
 
 interface CheckoutProps {
@@ -11,9 +12,10 @@ type PaymentMethod = "card" | "cod";
 
 export default function Checkout({ setPage }: CheckoutProps) {
   const { items, total, clearCart } = useCart();
+  const { user } = useAuth();
   const [step, setStep] = useState<Step>("info");
   const [submitting, setSubmitting] = useState(false);
-  const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>("card");
+  const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>("cod");
   const [couponCode, setCouponCode] = useState("");
   const [couponInput, setCouponInput] = useState("");
   const [couponLoading, setCouponLoading] = useState(false);
@@ -22,26 +24,68 @@ export default function Checkout({ setPage }: CheckoutProps) {
   const [confirmedOrderId, setConfirmedOrderId] = useState<number | null>(null);
 
   const [info, setInfo] = useState({
-    firstName: "", lastName: "", email: "", phone: "",
-    address: "", city: "", zip: "", country: "Egypt",
+    firstName: "", lastName: "", phone: "",
+    email: "",
+    address: "", city: "", country: "Egypt",
   });
+
+  useEffect(() => {
+    if (user && user.email) {
+      setInfo((prev) => ({ ...prev, email: user.email }));
+    }
+  }, [user]);
+  const [savedSummary, setSavedSummary] = useState<{
+    items: typeof items; total: number; discount: number; couponCode: string;
+    shipping: number; tax: number; orderTotal: number;
+  } | null>(null);
   const [payment, setPayment] = useState({
     cardName: "", cardNumber: "", expiry: "", cvv: "",
   });
   const [errors, setErrors] = useState<Record<string, string>>({});
 
-  const shipping = total >= 75 ? 0 : 9.99;
-  const tax = (total - discount) * 0.08;
-  const orderTotal = total - discount + shipping + tax;
+  const [shippingSettings, setShippingSettings] = useState<{
+    shippingCost: number;
+    freeShippingEnabled: boolean;
+    freeShippingThreshold: number;
+    deliveryLabel: string;
+  } | null>(null);
+
+  useEffect(() => {
+    let mounted = true;
+    (async () => {
+      try {
+        const res = await fetch("/api/shipping-settings");
+        if (!res.ok) return;
+        const d = await res.json();
+        if (mounted) setShippingSettings(d.settings || null);
+      } catch {
+        // ignore
+      }
+    })();
+    return () => { mounted = false; };
+  }, []);
+
+  const shipping = ((): number => {
+    if (!shippingSettings) return 0;
+    const sc = Number(shippingSettings.shippingCost || 0);
+    if (shippingSettings.freeShippingEnabled && Number(total) >= Number(shippingSettings.freeShippingThreshold || 0)) return 0;
+    return sc;
+  })();
+
+  const tax = 0;
+  const orderTotal = total - discount + shipping;
 
   function validateInfo() {
     const e: Record<string, string> = {};
     if (!info.firstName.trim()) e.firstName = "Required";
     if (!info.lastName.trim()) e.lastName = "Required";
-    if (!info.email.trim() || !info.email.includes("@")) e.email = "Valid email required";
     if (!info.address.trim()) e.address = "Required";
     if (!info.city.trim()) e.city = "Required";
-    if (!info.zip.trim()) e.zip = "Required";
+    if (!info.email.trim()) {
+      e.email = "Required";
+    } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(info.email)) {
+      e.email = "Invalid email format";
+    }
     setErrors(e);
     return Object.keys(e).length === 0;
   }
@@ -93,6 +137,8 @@ export default function Checkout({ setPage }: CheckoutProps) {
   async function handlePlaceOrder() {
     if (paymentMethod === "card" && !validateCardPayment()) return;
     setSubmitting(true);
+    // Save summary BEFORE clearing cart
+    setSavedSummary({ items: [...items], total, discount, couponCode, shipping, tax, orderTotal });
     try {
       const res = await fetch("/api/orders", {
         method: "POST",
@@ -100,9 +146,9 @@ export default function Checkout({ setPage }: CheckoutProps) {
         credentials: "include",
         body: JSON.stringify({
           customerName: `${info.firstName} ${info.lastName}`.trim(),
-          customerEmail: info.email,
+          customerEmail: info.email.trim(),
           customerPhone: info.phone || null,
-          shippingAddress: { address: info.address, city: info.city, zip: info.zip, country: info.country },
+          shippingAddress: { address: info.address, city: info.city, country: info.country },
           items: items.map((i) => ({ id: i.id, name: i.name, subtitle: i.subtitle, quantity: i.quantity, price: i.price, img: i.img })),
           subtotal: total,
           shipping,
@@ -117,13 +163,16 @@ export default function Checkout({ setPage }: CheckoutProps) {
         const d = await res.json();
         setConfirmedOrderId(d.order?.id ?? null);
       }
-    } catch {}
+    } catch { }
     clearCart();
     setStep("confirm");
     setSubmitting(false);
   }
 
-  if (step === "confirm") {
+  // Use saved summary for confirmation page (cart is cleared by then)
+  const s = savedSummary;
+
+  if (step === "confirm" && s) {
     return (
       <main className="min-h-screen flex items-center justify-center px-4" style={{ backgroundColor: "#131313" }}>
         <div className="max-w-lg w-full text-center">
@@ -144,9 +193,6 @@ export default function Checkout({ setPage }: CheckoutProps) {
           <p className="font-bold uppercase text-sm mb-2" style={{ color: "#ad8886" }}>
             THANK YOU, {info.firstName.toUpperCase() || "ATHLETE"}!
           </p>
-          <p className="text-sm mb-2" style={{ color: "#6b7280" }}>
-            A confirmation email will be sent to <span style={{ color: "#e4e2e1" }}>{info.email}</span>.
-          </p>
           {paymentMethod === "cod" && (
             <div className="mb-4 px-4 py-3 border-l-4 text-left" style={{ borderColor: "#f59e0b", backgroundColor: "rgba(245,158,11,0.08)" }}>
               <p className="font-black uppercase text-sm" style={{ color: "#f59e0b" }}>💵 CASH ON DELIVERY</p>
@@ -163,24 +209,33 @@ export default function Checkout({ setPage }: CheckoutProps) {
             <p className="font-black uppercase text-xs mb-4" style={{ color: "#ad8886", letterSpacing: "0.2em" }}>ORDER SUMMARY</p>
             <div className="space-y-2 mb-4">
               <div className="flex justify-between font-bold text-sm" style={{ color: "#e4e2e1" }}>
-                <span>Subtotal</span><span>${total.toFixed(2)}</span>
+                <span>Subtotal</span><span>${s.total.toFixed(2)}</span>
               </div>
-              {discount > 0 && (
+              {s.discount > 0 && (
                 <div className="flex justify-between font-bold text-sm" style={{ color: "#22c55e" }}>
-                  <span>Discount ({couponCode})</span><span>-${discount.toFixed(2)}</span>
+                  <span>Discount ({s.couponCode})</span><span>-${s.discount.toFixed(2)}</span>
                 </div>
               )}
               <div className="flex justify-between font-bold text-sm" style={{ color: "#e4e2e1" }}>
-                <span>Shipping</span><span>{shipping === 0 ? "FREE" : `$${shipping.toFixed(2)}`}</span>
-              </div>
-              <div className="flex justify-between font-bold text-sm" style={{ color: "#e4e2e1" }}>
-                <span>Tax</span><span>${tax.toFixed(2)}</span>
+                <span>Shipping</span><span>{s.shipping === 0 ? "FREE" : `$${s.shipping.toFixed(2)}`}</span>
               </div>
               <div className="border-t pt-2 flex justify-between font-black text-lg" style={{ borderColor: "#353535", color: "#e31837" }}>
-                <span>TOTAL</span><span>${orderTotal.toFixed(2)}</span>
+                <span>TOTAL</span><span>${s.orderTotal.toFixed(2)}</span>
               </div>
             </div>
           </div>
+
+          {!user && (
+            <div className="mb-6 px-4 py-4 border-l-4 text-left" style={{ borderColor: "#3b82f6", backgroundColor: "rgba(59,130,246,0.04)" }}>
+              <p className="font-bold text-sm" style={{ color: "#93c5fd" }}>
+                Create an account to track your orders, view your order history, and receive order updates.
+              </p>
+              <div className="mt-3 flex gap-3">
+                <button onClick={() => setPage("home")} className="px-4 py-2 font-bold" style={{ backgroundColor: "#1f2020", color: "#e4e2e1", border: "1px solid #353535" }}>Sign In</button>
+                <button onClick={() => setPage("home")} className="px-4 py-2 font-bold" style={{ backgroundColor: "#3b82f6", color: "#fff" }}>Create Account</button>
+              </div>
+            </div>
+          )}
 
           <div className="flex flex-col sm:flex-row gap-4 justify-center">
             <button
@@ -272,13 +327,13 @@ export default function Checkout({ setPage }: CheckoutProps) {
               </div>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-4">
                 <div>
-                  <label className={labelClass} style={labelStyle}>Email *</label>
-                  <input className={inputClass} style={inputStyle("email")} type="email" value={info.email} onChange={(e) => setInfo({ ...info, email: e.target.value })} placeholder="alex@example.com" />
-                  {errors.email && <p style={errorStyle}>{errors.email}</p>}
-                </div>
-                <div>
                   <label className={labelClass} style={labelStyle}>Phone</label>
                   <input className={inputClass} style={inputStyle("phone")} type="tel" value={info.phone} onChange={(e) => setInfo({ ...info, phone: e.target.value })} placeholder="+20 100 000 0000" />
+                </div>
+                <div>
+                  <label className={labelClass} style={labelStyle}>Email Address *</label>
+                  <input className={inputClass} style={inputStyle("email")} type="email" value={info.email} onChange={(e) => setInfo({ ...info, email: e.target.value })} placeholder="you@example.com" />
+                  {errors.email && <p style={errorStyle}>{errors.email}</p>}
                 </div>
               </div>
               <div className="mb-4">
@@ -286,16 +341,11 @@ export default function Checkout({ setPage }: CheckoutProps) {
                 <input className={inputClass} style={inputStyle("address")} value={info.address} onChange={(e) => setInfo({ ...info, address: e.target.value })} placeholder="123 MAIN STREET, APT 4B" />
                 {errors.address && <p style={errorStyle}>{errors.address}</p>}
               </div>
-              <div className="grid grid-cols-2 sm:grid-cols-3 gap-4 mb-6">
-                <div className="col-span-2 sm:col-span-1">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-6">
+                <div>
                   <label className={labelClass} style={labelStyle}>City *</label>
                   <input className={inputClass} style={inputStyle("city")} value={info.city} onChange={(e) => setInfo({ ...info, city: e.target.value })} placeholder="CAIRO" />
                   {errors.city && <p style={errorStyle}>{errors.city}</p>}
-                </div>
-                <div>
-                  <label className={labelClass} style={labelStyle}>Postal Code *</label>
-                  <input className={inputClass} style={inputStyle("zip")} value={info.zip} onChange={(e) => setInfo({ ...info, zip: e.target.value })} placeholder="11511" />
-                  {errors.zip && <p style={errorStyle}>{errors.zip}</p>}
                 </div>
                 <div>
                   <label className={labelClass} style={labelStyle}>Country</label>
@@ -310,23 +360,18 @@ export default function Checkout({ setPage }: CheckoutProps) {
               <div className="mb-6">
                 <label className={labelClass} style={labelStyle}>Shipping Method</label>
                 <div className="space-y-3">
-                  {[
-                    { id: "std", label: "STANDARD DELIVERY", time: "5-7 Business Days", price: total >= 75 ? "FREE" : "$9.99" },
-                    { id: "exp", label: "EXPRESS DELIVERY", time: "2-3 Business Days", price: "$19.99" },
-                  ].map((method) => (
-                    <label key={method.id} className="flex items-center justify-between p-4 cursor-pointer border" style={{ borderColor: method.id === "std" ? "#e31837" : "#353535", backgroundColor: method.id === "std" ? "rgba(227,24,55,0.05)" : "#1f2020" }}>
-                      <div className="flex items-center gap-3">
-                        <div className="w-4 h-4 border-2 rounded-full flex items-center justify-center" style={{ borderColor: method.id === "std" ? "#e31837" : "#6b7280" }}>
-                          {method.id === "std" && <div className="w-2 h-2 rounded-full" style={{ backgroundColor: "#e31837" }} />}
-                        </div>
-                        <div>
-                          <p className="font-black uppercase text-white" style={{ fontFamily: "'Bebas Neue', 'Inter', sans-serif", fontSize: "1rem" }}>{method.label}</p>
-                          <p className="font-bold text-[10px] uppercase" style={{ color: "#6b7280" }}>{method.time}</p>
-                        </div>
+                  <label className="flex items-center justify-between p-4 cursor-pointer border" style={{ borderColor: "#e31837", backgroundColor: "rgba(227,24,55,0.05)" }}>
+                    <div className="flex items-center gap-3">
+                      <div className="w-4 h-4 border-2 rounded-full flex items-center justify-center" style={{ borderColor: "#e31837" }}>
+                        <div className="w-2 h-2 rounded-full" style={{ backgroundColor: "#e31837" }} />
                       </div>
-                      <span className="font-black text-sm" style={{ color: method.id === "std" ? "#e31837" : "#9ca3af" }}>{method.price}</span>
-                    </label>
-                  ))}
+                      <div>
+                        <p className="font-black uppercase text-white" style={{ fontFamily: "'Bebas Neue', 'Inter', sans-serif", fontSize: "1rem" }}>STANDARD DELIVERY</p>
+                        <p className="font-bold text-[10px] uppercase" style={{ color: "#6b7280" }}>{shippingSettings ? shippingSettings.deliveryLabel : "—"}</p>
+                      </div>
+                    </div>
+                    <span className="font-black text-sm" style={{ color: "#e31837" }}>{shipping === 0 ? "FREE" : `$${shipping.toFixed(2)}`}</span>
+                  </label>
                 </div>
               </div>
 
@@ -350,7 +395,6 @@ export default function Checkout({ setPage }: CheckoutProps) {
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-8">
                 {([
-                  { id: "card" as PaymentMethod, icon: "💳", label: "ONLINE PAYMENT", desc: "Pay by credit or debit card" },
                   { id: "cod" as PaymentMethod, icon: "💵", label: "CASH ON DELIVERY", desc: "Pay when your order arrives" },
                 ] as { id: PaymentMethod; icon: string; label: string; desc: string }[]).map((method) => (
                   <button
@@ -519,23 +563,20 @@ export default function Checkout({ setPage }: CheckoutProps) {
                 <div className="flex justify-between font-bold text-sm" style={{ color: "#ad8886" }}>
                   <span>Shipping</span><span>{shipping === 0 ? "FREE" : `$${shipping.toFixed(2)}`}</span>
                 </div>
-                <div className="flex justify-between font-bold text-sm" style={{ color: "#ad8886" }}>
-                  <span>Tax (8%)</span><span>${tax.toFixed(2)}</span>
-                </div>
                 <div className="border-t pt-2 flex justify-between font-black text-xl" style={{ borderColor: "#353535", color: "#e31837" }}>
                   <span>TOTAL</span><span>${orderTotal.toFixed(2)}</span>
                 </div>
               </div>
             </div>
 
-            {total < 75 && (
+            {shippingSettings && total < (shippingSettings.freeShippingThreshold || Infinity) && (
               <div>
                 <div className="flex justify-between font-bold text-[10px] uppercase mb-1" style={{ color: "#6b7280" }}>
-                  <span>FREE SHIPPING AT $75</span>
-                  <span style={{ color: "#e31837" }}>${(75 - total).toFixed(2)} away</span>
+                  <span>FREE SHIPPING AT ${Number(shippingSettings.freeShippingThreshold).toFixed(0)}</span>
+                  <span style={{ color: "#e31837" }}>${Math.max(0, (Number(shippingSettings.freeShippingThreshold) - total)).toFixed(2)} away</span>
                 </div>
                 <div className="h-1 rounded-full" style={{ backgroundColor: "#1f2020" }}>
-                  <div className="h-1 rounded-full" style={{ width: `${Math.min((total / 75) * 100, 100)}%`, backgroundColor: "#e31837" }} />
+                  <div className="h-1 rounded-full" style={{ width: `${Math.min((total / (Number(shippingSettings.freeShippingThreshold) || 1)) * 100, 100)}%`, backgroundColor: "#e31837" }} />
                 </div>
               </div>
             )}

@@ -11,7 +11,7 @@ interface AuthContextValue {
   user: AuthUser | null;
   loading: boolean;
   login: (email: string, password: string) => Promise<{ error?: string; needsVerification?: boolean; email?: string }>;
-  register: (email: string, password: string, name: string) => Promise<{ error?: string; userId?: number }>;
+  register: (email: string, password: string, name: string, phone?: string) => Promise<{ error?: string; userId?: number }>;
   verifyOtp: (email: string, otp: string) => Promise<{ error?: string }>;
   resendOtp: (email: string) => Promise<{ error?: string }>;
   logout: () => Promise<void>;
@@ -55,15 +55,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return {};
   }
 
-  async function register(email: string, password: string, name: string) {
+  async function register(email: string, password: string, name: string, phone?: string) {
     const res = await fetch("/api/auth/register", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       credentials: "include",
-      body: JSON.stringify({ email, password, name }),
+      body: JSON.stringify({ email, password, name, phone }),
     });
     const data = await res.json();
     if (!res.ok) return { error: data.error };
+    if (data.user) setUser(data.user);
     return { userId: data.userId };
   }
 

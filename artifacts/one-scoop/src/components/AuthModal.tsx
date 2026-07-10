@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useRef, useMemo } from "react";
 import { useAuth } from "@/context/AuthContext";
 import { Page } from "@/App";
 
@@ -12,12 +12,30 @@ interface AuthModalProps {
   pendingEmail?: string;
 }
 
+// ── Dangerous characters that could be used for injection ──
+const DANGEROUS_CHARS = /['";\\\<\>{}()\|`$]/;
+function hasDangerousChars(val: string): boolean {
+  return DANGEROUS_CHARS.test(val);
+}
+
+// ── Password rules (must stay in sync with backend) ──
+const PASSWORD_RULES = [
+  { test: (p: string) => p.length >= 8, label: "At least 8 characters" },
+  { test: (p: string) => /[A-Z]/.test(p), label: "One uppercase letter (A-Z)" },
+  { test: (p: string) => /[a-z]/.test(p), label: "One lowercase letter (a-z)" },
+  { test: (p: string) => /[0-9]/.test(p), label: "One number (0-9)" },
+  { test: (p: string) => /[!@#%^&*_+=~?/-]/.test(p), label: "One special character (!@#%^&*)" },
+];
+
 export default function AuthModal({ open, onClose, setPage, initialView = "login", pendingEmail = "" }: AuthModalProps) {
-  const { login, register, verifyOtp, resendOtp, user, logout } = useAuth();
+  const { login, register, verifyOtp, resendOtp, user, logout, refetch } = useAuth();
   const [view, setView] = useState<ModalView>(initialView);
   const [email, setEmail] = useState(pendingEmail);
   const [password, setPassword] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
   const [name, setName] = useState("");
+  const [phone, setPhone] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
   const [otp, setOtp] = useState(["", "", "", "", "", ""]);
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
@@ -39,6 +57,12 @@ export default function AuthModal({ open, onClose, setPage, initialView = "login
     const t = setTimeout(() => setResendCooldown((c) => c - 1), 1000);
     return () => clearTimeout(t);
   }, [resendCooldown]);
+
+  // Live password rule checks
+  const ruleResults = useMemo(() => PASSWORD_RULES.map((r) => ({ ...r, passed: r.test(password) })), [password]);
+  const hasForbiddenChars = useMemo(() => /['";\\\<\>{}()\|`$]/.test(password), [password]);
+  const allRulesPassed = ruleResults.every((r) => r.passed) && !hasForbiddenChars;
+  const passwordsMatch = password === confirmPassword && confirmPassword.length > 0;
 
   if (!open) return null;
 
@@ -68,10 +92,22 @@ export default function AuthModal({ open, onClose, setPage, initialView = "login
 
   async function handleRegister(e: React.FormEvent) {
     e.preventDefault();
-    setError(""); setLoading(true);
-    const result = await register(email, password, name);
+    setError("");
+
+    // Client-side sanitization checks
+    if (name && hasDangerousChars(name)) { setError("Name contains forbidden characters"); return; }
+    if (hasDangerousChars(email)) { setError("Email contains forbidden characters"); return; }
+    if (phone && hasDangerousChars(phone)) { setError("Phone contains forbidden characters"); return; }
+
+    // Password validation
+    if (!allRulesPassed) { setError("Please meet all password requirements"); return; }
+    if (password !== confirmPassword) { setError("Passwords do not match"); return; }
+
+    setLoading(true);
+    const result = await register(email, password, name, phone);
     setLoading(false);
     if (result.error) { setError(result.error); return; }
+
     setSuccess("Account created! Check your email for the verification code.");
     setResendCooldown(60);
     setView("otp");
@@ -131,8 +167,8 @@ export default function AuthModal({ open, onClose, setPage, initialView = "login
   return (
     <div className="fixed inset-0 z-[100] flex items-center justify-center px-4" style={{ backgroundColor: "rgba(0,0,0,0.85)" }} onClick={onClose}>
       <div
-        className="w-full max-w-md border-2 relative"
-        style={{ backgroundColor: "#0e0e0e", borderColor: "#e31837", boxShadow: "6px 6px 0 0 rgba(0,0,0,1)" }}
+        className="w-full max-w-md border-2 relative overflow-y-auto"
+        style={{ backgroundColor: "#0e0e0e", borderColor: "#e31837", boxShadow: "6px 6px 0 0 rgba(0,0,0,1)", maxHeight: "90vh" }}
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
@@ -207,7 +243,17 @@ export default function AuthModal({ open, onClose, setPage, initialView = "login
               </div>
               <div>
                 <label className={labelClass} style={{ color: "#ad8886" }}>Password</label>
-                <input className={inputClass} style={inputStyle()} type="password" value={password} onChange={(e) => setPassword(e.target.value)} placeholder="••••••••" required />
+                <div className="relative">
+                  <input className={inputClass} style={inputStyle()} type={showPassword ? "text" : "password"} value={password} onChange={(e) => setPassword(e.target.value)} placeholder="••••••••" required />
+                  <button
+                    type="button"
+                    onClick={() => setShowPassword((show) => !show)}
+                    className="absolute right-3 top-1/2 -translate-y-1/2 text-sm font-bold"
+                    style={{ color: "#6b7280" }}
+                  >
+                    {showPassword ? "🙈" : "👁️"}
+                  </button>
+                </div>
               </div>
               <BtnRed type="submit">SIGN IN →</BtnRed>
               <p className="text-center font-bold text-xs" style={{ color: "#6b7280" }}>
@@ -231,10 +277,76 @@ export default function AuthModal({ open, onClose, setPage, initialView = "login
                 <input className={inputClass} style={inputStyle()} type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="you@example.com" required />
               </div>
               <div>
-                <label className={labelClass} style={{ color: "#ad8886" }}>Password *</label>
-                <input className={inputClass} style={inputStyle()} type="password" value={password} onChange={(e) => setPassword(e.target.value)} placeholder="Min. 6 characters" required />
+                <label className={labelClass} style={{ color: "#ad8886" }}>Phone Number</label>
+                <input
+                  className={inputClass}
+                  style={inputStyle()}
+                  type="tel"
+                  value={phone}
+                  onChange={(e) => setPhone(e.target.value)}
+                  placeholder="+20 1xx xxxx xxxx"
+                />
               </div>
-              <BtnRed type="submit">CREATE ACCOUNT →</BtnRed>
+              <div>
+                <label className={labelClass} style={{ color: "#ad8886" }}>Password *</label>
+                <div className="relative">
+                  <input
+                    className={inputClass}
+                    style={inputStyle()}
+                    type={showPassword ? "text" : "password"}
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    placeholder="••••••••"
+                    required
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowPassword((show) => !show)}
+                    className="absolute right-3 top-1/2 -translate-y-1/2 text-sm font-bold"
+                    style={{ color: "#6b7280" }}
+                  >
+                    {showPassword ? "🙈" : "👁️"}
+                  </button>
+                </div>
+                {/* Password strength rules */}
+                {password.length > 0 && (
+                  <div className="mt-2 space-y-1 px-1">
+                    {ruleResults.map((r, i) => (
+                      <div key={i} className="flex items-center gap-2">
+                        <span style={{ color: r.passed ? "#22c55e" : "#6b7280", fontSize: "12px" }}>{r.passed ? "✓" : "✗"}</span>
+                        <span className="font-bold text-[10px] uppercase" style={{ color: r.passed ? "#22c55e" : "#6b7280" }}>{r.label}</span>
+                      </div>
+                    ))}
+                    <div className="flex items-center gap-2">
+                      <span style={{ color: hasForbiddenChars ? "#e31837" : "#22c55e", fontSize: "12px" }}>{hasForbiddenChars ? "✗" : "✓"}</span>
+                      <span className="font-bold text-[10px] uppercase" style={{ color: hasForbiddenChars ? "#e31837" : "#22c55e" }}>
+                        {`No forbidden characters ( ' " ; \\ < > { } ( ) | \` $ )`}
+                      </span>
+                    </div>
+                  </div>
+                )}
+              </div>
+              <div>
+                <label className={labelClass} style={{ color: "#ad8886" }}>Confirm Password *</label>
+                <input
+                  className={inputClass}
+                  style={inputStyle(confirmPassword.length > 0 && !passwordsMatch)}
+                  type="password"
+                  value={confirmPassword}
+                  onChange={(e) => setConfirmPassword(e.target.value)}
+                  placeholder="Re-enter password"
+                  required
+                />
+                {confirmPassword.length > 0 && (
+                  <div className="flex items-center gap-2 mt-1 px-1">
+                    <span style={{ color: passwordsMatch ? "#22c55e" : "#e31837", fontSize: "12px" }}>{passwordsMatch ? "✓" : "✗"}</span>
+                    <span className="font-bold text-[10px] uppercase" style={{ color: passwordsMatch ? "#22c55e" : "#e31837" }}>
+                      {passwordsMatch ? "Passwords match" : "Passwords do not match"}
+                    </span>
+                  </div>
+                )}
+              </div>
+              <BtnRed type="submit" disabled={!allRulesPassed || !passwordsMatch}>CREATE ACCOUNT →</BtnRed>
               <p className="text-center font-bold text-xs" style={{ color: "#6b7280" }}>
                 Already have an account?{" "}
                 <button type="button" onClick={() => { setView("login"); setError(""); }} className="font-black uppercase hover:text-white transition-colors" style={{ color: "#e31837" }}>SIGN IN</button>
@@ -252,12 +364,12 @@ export default function AuthModal({ open, onClose, setPage, initialView = "login
               {error && <p className="font-bold text-xs uppercase px-3 py-2 border-l-4 text-center" style={{ color: "#e31837", borderColor: "#e31837", backgroundColor: "rgba(227,24,55,0.08)" }}>{error}</p>}
               {success && <p className="font-bold text-xs uppercase px-3 py-2 border-l-4 text-center" style={{ color: "#22c55e", borderColor: "#22c55e", backgroundColor: "rgba(34,197,94,0.08)" }}>{success}</p>}
               {/* OTP inputs */}
-              <div className="flex gap-2 justify-center">
+              <div className="flex gap-1.5 sm:gap-2 justify-center">
                 {otp.map((digit, i) => (
                   <input
                     key={i}
                     ref={(el) => { otpRefs.current[i] = el; }}
-                    className="w-12 h-14 text-center font-black text-2xl focus:outline-none transition-colors"
+                    className="w-10 h-12 sm:w-12 sm:h-14 text-center font-black text-xl sm:text-2xl focus:outline-none transition-colors"
                     style={{
                       backgroundColor: "#1f2020",
                       border: `2px solid ${digit ? "#e31837" : "#353535"}`,
@@ -295,3 +407,4 @@ export default function AuthModal({ open, onClose, setPage, initialView = "login
     </div>
   );
 }
+

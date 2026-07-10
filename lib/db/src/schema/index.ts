@@ -5,3 +5,5 @@ export * from "./reviews";
 export * from "./newsletter";
 export * from "./site_content";
 export * from "./coupons";
+export * from "./categories";
+

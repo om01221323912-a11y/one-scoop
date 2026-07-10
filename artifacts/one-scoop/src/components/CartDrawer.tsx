@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useCart } from "@/context/CartContext";
 import { Page } from "@/App";
 
@@ -9,8 +9,34 @@ interface CartDrawerProps {
 export default function CartDrawer({ setPage }: CartDrawerProps) {
   const { items, isOpen, closeCart, removeItem, updateQty, total, clearCart } = useCart();
   const [promo, setPromo] = useState("");
+  const [shippingSettings, setShippingSettings] = useState<{ shippingCost: number; freeShippingEnabled: boolean; freeShippingThreshold: number; deliveryLabel: string; } | null>(null);
+
+  useEffect(() => {
+    let mounted = true;
+    (async () => {
+      try {
+        const res = await fetch('/api/shipping-settings');
+        if (!res.ok) return;
+        const d = await res.json();
+        if (mounted) setShippingSettings(d.settings || null);
+      } catch {}
+    })();
+    return () => { mounted = false; };
+  }, []);
+
+  useEffect(() => {
+    if (isOpen) {
+      document.body.style.overflow = "hidden";
+    } else {
+      document.body.style.overflow = "";
+    }
+    return () => {
+      document.body.style.overflow = "";
+    };
+  }, [isOpen]);
 
   function goCheckout() {
+    document.body.style.overflow = "";
     closeCart();
     setPage("checkout");
   }
@@ -152,21 +178,21 @@ export default function CartDrawer({ setPage }: CartDrawerProps) {
         {items.length > 0 && (
           <div className="px-6 py-4 border-t-2" style={{ borderColor: "#e31837" }}>
             {/* Free shipping progress */}
-            {total < 75 && (
+            {shippingSettings && total < (shippingSettings.freeShippingThreshold || Infinity) && (
               <div className="mb-4">
                 <div className="flex justify-between font-bold text-[10px] uppercase mb-1" style={{ color: "#6b7280" }}>
-                  <span>FREE SHIPPING AT $75</span>
-                  <span style={{ color: "#e31837" }}>${(75 - total).toFixed(2)} away</span>
+                  <span>FREE SHIPPING AT ${Number(shippingSettings.freeShippingThreshold).toFixed(0)}</span>
+                  <span style={{ color: "#e31837" }}>${Math.max(0, (Number(shippingSettings.freeShippingThreshold) - total)).toFixed(2)} away</span>
                 </div>
                 <div className="h-1 rounded-full" style={{ backgroundColor: "#1f2020" }}>
                   <div
                     className="h-1 rounded-full transition-all duration-500"
-                    style={{ width: `${Math.min((total / 75) * 100, 100)}%`, backgroundColor: "#e31837" }}
+                    style={{ width: `${Math.min((total / (Number(shippingSettings.freeShippingThreshold) || 1)) * 100, 100)}%`, backgroundColor: "#e31837" }}
                   />
                 </div>
               </div>
             )}
-            {total >= 75 && (
+            {shippingSettings && total >= (shippingSettings.freeShippingThreshold || Infinity) && (
               <div className="mb-4 flex items-center gap-2 px-3 py-2 border-l-2" style={{ borderColor: "#e31837" }}>
                 <span>🚚</span>
                 <p className="font-bold text-[10px] uppercase" style={{ color: "#e31837" }}>FREE SHIPPING UNLOCKED!</p>

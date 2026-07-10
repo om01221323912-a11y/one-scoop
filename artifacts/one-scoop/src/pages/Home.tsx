@@ -1,8 +1,12 @@
 import { useEffect, useRef, useState, Component, ReactNode } from "react";
 import { Page } from "@/App";
 import * as THREE from "three";
-import { api } from "@/lib/api";
+import { api, Product } from "@/lib/api";
 import { useCart } from "@/context/CartContext";
+import { useSiteContent } from "@/context/SiteContentContext";
+import { Link } from "wouter";
+import { slugify } from "@/lib/slug";
+import Footer from "@/components/Footer";
 
 class WebGLErrorBoundary extends Component<{ children: ReactNode; fallback: ReactNode }, { hasError: boolean }> {
   constructor(props: { children: ReactNode; fallback: ReactNode }) {
@@ -174,11 +178,33 @@ function ThreeScene({ onError }: { onError: () => void }) {
 export default function Home({ setPage }: HomeProps) {
   const [webglFailed, setWebglFailed] = useState(false);
   const { addItem } = useCart();
+  const heroHeadline = useSiteContent("hero_headline", "ONE SCOOP. ");
+  const heroSubtext = useSiteContent("hero_subtext", "NO WEAKNESS.");
+  const heroCta = useSiteContent("hero_cta", "SHOP NOW");
+  const viewAllText = useSiteContent("view_all", "VIEW ALL");
+
+  const feature1Title = useSiteContent("feature1_title", "PURE POWER");
+  const feature1Desc = useSiteContent("feature1_desc", "Explosive energy and intense force output for your heaviest sets.");
+  const feature2Title = useSiteContent("feature2_title", "LAB TESTED");
+  const feature2Desc = useSiteContent("feature2_desc", "Independently verified for purity. Zero banned substances. Ever.");
+  const feature3Title = useSiteContent("feature3_title", "INSTANT MIX");
+  const feature3Desc = useSiteContent("feature3_desc", "Engineered for perfection. No clumps, just smooth performance fuel.");
+
+  const productsSectionTitle = useSiteContent("products_section_title", "TOP SELLING ");
+  const productsSectionAccent = useSiteContent("products_section_accent", "FUEL");
+  const trustText = useSiteContent("trust_text", "TRUSTED BY THE WORLD'S MOST ELITE ATHLETES");
+
+  const ctaTitle = useSiteContent("cta_title", "JOIN THE NATION.");
+  const ctaSubtitle = useSiteContent("cta_subtitle", "Sign up for exclusive early access to product drops and training blueprints from our team of professional athletes.");
+  const ctaButton = useSiteContent("cta_button", "SUBSCRIBE");
+  const ctaPlaceholder = useSiteContent("cta_placeholder", "ENTER EMAIL");
+
+
   const [addedId, setAddedId] = useState<number | null>(null);
   const [email, setEmail] = useState("");
   const [newsletterMsg, setNewsletterMsg] = useState("");
   const [newsletterSending, setNewsletterSending] = useState(false);
-  const [homeProducts, setHomeProducts] = useState<{ id: number; name: string; subtitle: string; price: number; badge: string | null; category: string; img: string }[]>([]);
+  const [homeProducts, setHomeProducts] = useState<Product[]>([]);
 
   useEffect(() => {
     api.products.list().then((data) => {
@@ -215,8 +241,8 @@ export default function Home({ setPage }: HomeProps) {
         <div className="max-w-7xl mx-auto px-4 text-center">
           {/* 3D Scene */}
           <div
-            className="relative w-full mb-12"
-            style={{ height: 400, filter: "drop-shadow(0 35px 35px rgba(255,30,66,0.2))" }}
+            className="relative w-full mb-12 h-[250px] sm:h-[320px] md:h-[400px]"
+            style={{ filter: "drop-shadow(0 35px 35px rgba(255,30,66,0.2))" }}
           >
             {webglFailed ? (
               <SupplementFallback />
@@ -227,18 +253,18 @@ export default function Home({ setPage }: HomeProps) {
 
           {/* Headline */}
           <h1 className="hero-title text-5xl md:text-7xl mb-8 text-white">
-            ONE SCOOP. <span style={{ color: "#FF1E42" }}>NO WEAKNESS.</span>
+            {heroHeadline}<span style={{ color: "#FF1E42" }}>{heroSubtext}</span>
           </h1>
 
           {/* CTA */}
           <button
-            className="inline-block text-white font-black italic px-10 py-4 text-lg tracking-widest transition-all transform hover:scale-105"
+            className="inline-block text-white font-black italic px-10 py-4 text-lg tracking-widest transition-all transform hover:scale-105 cursor-pointer"
             style={{ backgroundColor: "#FF1E42" }}
             onClick={() => setPage("shop")}
             onMouseEnter={(e) => ((e.currentTarget as HTMLButtonElement).style.backgroundColor = "#b91c2c")}
             onMouseLeave={(e) => ((e.currentTarget as HTMLButtonElement).style.backgroundColor = "#FF1E42")}
           >
-            SHOP NOW
+            {heroCta}
           </button>
         </div>
       </section>
@@ -253,9 +279,9 @@ export default function Home({ setPage }: HomeProps) {
                 <path d="M13 10V3L4 14h7v7l9-11h-7z" />
               </svg>
             </div>
-            <h3 className="section-title text-xl mb-4 text-white">PURE POWER</h3>
+            <h3 className="section-title text-xl mb-4 text-white uppercase">{feature1Title}</h3>
             <p className="text-sm leading-relaxed" style={{ color: "#9ca3af" }}>
-              Explosive energy and intense force output for your heaviest sets.
+              {feature1Desc}
             </p>
           </div>
 
@@ -271,9 +297,9 @@ export default function Home({ setPage }: HomeProps) {
                 />
               </svg>
             </div>
-            <h3 className="section-title text-xl mb-4 text-white">LAB TESTED</h3>
+            <h3 className="section-title text-xl mb-4 text-white uppercase">{feature2Title}</h3>
             <p className="text-sm leading-relaxed" style={{ color: "#9ca3af" }}>
-              Independently verified for purity. Zero banned substances. Ever.
+              {feature2Desc}
             </p>
           </div>
 
@@ -289,9 +315,9 @@ export default function Home({ setPage }: HomeProps) {
                 />
               </svg>
             </div>
-            <h3 className="section-title text-xl mb-4 text-white">INSTANT MIX</h3>
+            <h3 className="section-title text-xl mb-4 text-white uppercase">{feature3Title}</h3>
             <p className="text-sm leading-relaxed" style={{ color: "#9ca3af" }}>
-              Engineered for perfection. No clumps, just smooth performance fuel.
+              {feature3Desc}
             </p>
           </div>
         </div>
@@ -302,39 +328,45 @@ export default function Home({ setPage }: HomeProps) {
         <div className="max-w-7xl mx-auto px-4">
           <div className="flex justify-between items-end mb-12">
             <h2 className="section-title text-3xl text-white">
-              TOP SELLING <span style={{ color: "#FF1E42" }}>FUEL</span>
+              {productsSectionTitle}<span style={{ color: "#FF1E42" }}>{productsSectionAccent}</span>
             </h2>
             <button
-              className="text-[10px] font-bold tracking-widest border-b border-gray-500 hover:text-white transition-colors"
+              className="text-[10px] font-bold tracking-widest border-b border-gray-500 hover:text-white transition-colors cursor-pointer"
               style={{ color: "#6b7280" }}
               onClick={() => setPage("shop")}
             >
-              VIEW ALL
+              {viewAllText}
             </button>
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8">
             {homeProducts.map((product) => (
               <div key={product.id} className="product-card flex flex-col group">
-                <div className="relative overflow-hidden" style={{ height: 288, backgroundColor: "#222" }}>
-                  {product.badge && (
-                    <span
-                      className="absolute top-2 left-2 text-white text-[8px] font-black italic px-2 py-1 z-10"
-                      style={{ backgroundColor: "#FF1E42" }}
-                    >
-                      {product.badge}
-                    </span>
-                  )}
-                  <img
-                    alt={product.name}
-                    className="w-full h-full object-cover grayscale group-hover:grayscale-0 transition-all duration-500"
-                    src={product.img}
-                  />
-                </div>
-                <div className="p-4 border-x border-b" style={{ borderColor: "rgba(255,255,255,0.05)" }}>
-                  <h4 className="font-black italic text-sm tracking-tight mb-1 uppercase text-white">{product.name}</h4>
-                  <p className="text-xs font-bold mb-4" style={{ color: "#FF1E42" }}>${Number(product.price).toFixed(2)}</p>
+                <Link href={`/products/${slugify(product.name)}`}>
+                  <div className="relative overflow-hidden cursor-pointer" style={{ height: 288, backgroundColor: "#222" }}>
+                    {product.badge && (
+                      <span
+                        className="absolute top-2 left-2 text-white text-[8px] font-black italic px-2 py-1 z-10"
+                        style={{ backgroundColor: "#FF1E42" }}
+                      >
+                        {product.badge}
+                      </span>
+                    )}
+                    <img
+                      alt={product.name}
+                      className="w-full h-full object-cover grayscale group-hover:grayscale-0 transition-all duration-500"
+                      src={product.img}
+                    />
+                  </div>
+                </Link>
+                <div className="p-4 border-x border-b flex-grow flex flex-col justify-between" style={{ borderColor: "rgba(255,255,255,0.05)" }}>
+                  <div>
+                    <Link href={`/products/${slugify(product.name)}`}>
+                      <h4 className="font-black italic text-sm tracking-tight mb-1 uppercase text-white hover:text-[#FF1E42] cursor-pointer transition-colors">{product.name}</h4>
+                    </Link>
+                    <p className="text-xs font-bold mb-4" style={{ color: "#FF1E42" }}>${Number(product.price).toFixed(2)}</p>
+                  </div>
                   <button
-                    className="w-full py-3 text-[10px] font-black italic tracking-widest uppercase transition-colors"
+                    className="w-full py-3 text-[10px] font-black italic tracking-widest uppercase transition-colors cursor-pointer"
                     style={{
                       backgroundColor: addedId === product.id ? "#FF1E42" : "#fff",
                       color: addedId === product.id ? "#fff" : "#000",
@@ -368,9 +400,9 @@ export default function Home({ setPage }: HomeProps) {
       <section className="py-12 border-y" style={{ borderColor: "rgba(255,255,255,0.1)" }}>
         <div className="max-w-7xl mx-auto px-4">
           <p className="text-center text-[10px] font-bold tracking-[0.3em] mb-8 uppercase" style={{ color: "#6b7280" }}>
-            TRUSTED BY THE WORLD'S MOST ELITE ATHLETES
+            {trustText}
           </p>
-          <div className="flex flex-wrap justify-center items-center gap-12" style={{ opacity: 0.4, filter: "grayscale(100%) contrast(125%)" }}>
+          <div className="flex flex-wrap justify-center items-center gap-6 sm:gap-12" style={{ opacity: 0.4, filter: "grayscale(100%) contrast(125%)" }}>
             {["IRON DYNASTY", "TITAN GYMS", "PEAK BOX", "FORGE ELITE", "VELOCITY HQ"].map((name) => (
               <span key={name} className="font-black italic text-lg uppercase text-white">{name}</span>
             ))}
@@ -381,9 +413,9 @@ export default function Home({ setPage }: HomeProps) {
       {/* CTA Section */}
       <section className="py-24" style={{ backgroundColor: "#FF1E42" }}>
         <div className="max-w-4xl mx-auto px-4 text-center">
-          <h2 className="hero-title text-4xl md:text-6xl mb-4 text-white">JOIN THE NATION.</h2>
+          <h2 className="hero-title text-4xl md:text-6xl mb-4 text-white">{ctaTitle}</h2>
           <p className="font-bold mb-10 text-sm md:text-base max-w-xl mx-auto" style={{ color: "rgba(255,255,255,0.8)" }}>
-            Sign up for exclusive early access to product drops and training blueprints from our team of professional athletes.
+            {ctaSubtitle}
           </p>
           <form
             className="flex flex-col md:flex-row gap-4 max-w-2xl mx-auto"
@@ -392,7 +424,7 @@ export default function Home({ setPage }: HomeProps) {
             <input
               className="flex-grow border-2 border-white text-white placeholder:text-white/60 font-black italic px-6 py-4 uppercase focus:outline-none"
               style={{ backgroundColor: "rgba(255,255,255,0.1)" }}
-              placeholder="ENTER EMAIL"
+              placeholder={ctaPlaceholder}
               type="email"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
@@ -425,84 +457,7 @@ export default function Home({ setPage }: HomeProps) {
         </div>
       </section>
 
-      {/* Footer */}
-      <footer className="pt-20 pb-10 border-t" style={{ backgroundColor: "#131313", borderColor: "rgba(255,255,255,0.05)" }}>
-        <div className="max-w-7xl mx-auto px-4">
-          <div className="grid grid-cols-1 md:grid-cols-4 gap-12 mb-16">
-            {/* Brand */}
-            <div>
-              <div className="flex items-center gap-2 mb-6">
-                <div className="w-2 h-2 rounded-full" style={{ backgroundColor: "#FF1E42" }}></div>
-                <span className="text-xl font-black tracking-tighter text-white italic">ONE SCOOP.</span>
-              </div>
-              <p className="text-xs leading-relaxed max-w-xs uppercase font-medium" style={{ color: "#9ca3af" }}>
-                Built for those who refuse to settle. High-performance nutrition for the modern gladiator.
-              </p>
-            </div>
-
-            {/* Explore */}
-            <div>
-              <h5 className="font-black italic text-xs mb-6 uppercase tracking-widest text-white">EXPLORE</h5>
-              <ul className="text-xs space-y-4 font-bold" style={{ color: "#6b7280" }}>
-                {["Products", "Bundle & Save", "Our Story", "Athlete Program"].map((link) => (
-                  <li key={link}>
-                    <a className="hover:text-[#FF1E42] transition-colors" href="#">{link}</a>
-                  </li>
-                ))}
-              </ul>
-            </div>
-
-            {/* Support */}
-            <div>
-              <h5 className="font-black italic text-xs mb-6 uppercase tracking-widest text-white">SUPPORT</h5>
-              <ul className="text-xs space-y-4 font-bold" style={{ color: "#6b7280" }}>
-                {["Lab Reports", "Shipping & Returns", "Terms of Service", "Privacy Policy"].map((link) => (
-                  <li key={link}>
-                    <a className="hover:text-[#FF1E42] transition-colors" href="#">{link}</a>
-                  </li>
-                ))}
-              </ul>
-            </div>
-
-            {/* Connect */}
-            <div>
-              <h5 className="font-black italic text-xs mb-6 uppercase tracking-widest text-white">CONNECT</h5>
-              <div className="flex gap-4">
-                {[
-                  <path key="tw" d="M24 4.557c-.883.392-1.832.656-2.828.775 1.017-.609 1.798-1.574 2.165-2.724-.951.564-2.005.974-3.127 1.195-.897-.957-2.178-1.555-3.594-1.555-3.179 0-5.515 2.966-4.797 6.045-4.091-.205-7.719-2.165-10.148-5.144-1.29 2.213-.669 5.108 1.523 6.574-.806-.026-1.566-.247-2.229-.616-.054 2.281 1.581 4.415 3.949 4.89-.693.188-1.452.232-2.224.084.626 1.956 2.444 3.379 4.6 3.419-2.07 1.623-4.678 2.348-7.29 2.04 2.179 1.397 4.768 2.212 7.548 2.212 9.142 0 14.307-7.721 13.995-14.646.962-.695 1.797-1.562 2.457-2.549z" />,
-                  <path key="ig" d="M12 2.163c3.204 0 3.584.012 4.85.07 3.252.148 4.771 1.691 4.919 4.919.058 1.265.069 1.645.069 4.849 0 3.205-.012 3.584-.069 4.849-.149 3.225-1.664 4.771-4.919 4.919-1.266.058-1.644.07-4.85.07-3.204 0-3.584-.012-4.849-.07-3.26-.149-4.771-1.699-4.919-4.92-.058-1.265-.07-1.644-.07-4.849 0-3.204.013-3.583.07-4.849.149-3.227 1.664-4.771 4.919-4.919 1.266-.057 1.645-.069 4.849-.069zm0-2.163c-3.259 0-3.667.014-4.947.072-4.358.2-6.78 2.618-6.98 6.98-.059 1.281-.073 1.689-.073 4.948 0 3.259.014 3.668.072 4.948.2 4.358 2.618 6.78 6.98 6.98 1.281.058 1.689.072 4.948.072 3.259 0 3.668-.014 4.948-.072 4.354-.2 6.782-2.618 6.979-6.98.059-1.28.073-1.689.073-4.948 0-3.259-.014-3.667-.072-4.947-.196-4.354-2.617-6.78-6.979-6.98-1.281-.059-1.69-.073-4.949-.073zm0 5.838c-3.403 0-6.162 2.759-6.162 6.162s2.759 6.163 6.162 6.163 6.162-2.759 6.162-6.163c0-3.403-2.759-6.162-6.162-6.162zm0 10.162c-2.209 0-4-1.79-4-4 0-2.209 1.791-4 4-4s4 1.791 4 4c0 2.21-1.791 4-4 4zm6.406-11.845c-.796 0-1.441.645-1.441 1.44s.645 1.44 1.441 1.44c.795 0 1.439-.645 1.439-1.44s-.644-1.44-1.439-1.44z" />,
-                ].map((path, i) => (
-                  <a
-                    key={i}
-                    className="w-8 h-8 rounded-full border flex items-center justify-center transition-all"
-                    style={{ borderColor: "rgba(255,255,255,0.1)" }}
-                    href="#"
-                    onMouseEnter={(e) => {
-                      const el = e.currentTarget;
-                      el.style.backgroundColor = "#FF1E42";
-                      el.style.borderColor = "#FF1E42";
-                    }}
-                    onMouseLeave={(e) => {
-                      const el = e.currentTarget;
-                      el.style.backgroundColor = "transparent";
-                      el.style.borderColor = "rgba(255,255,255,0.1)";
-                    }}
-                  >
-                    <svg className="w-4 h-4 text-white" fill="currentColor" viewBox="0 0 24 24">
-                      {path}
-                    </svg>
-                  </a>
-                ))}
-              </div>
-            </div>
-          </div>
-          <div className="border-t pt-10 text-center" style={{ borderColor: "rgba(255,255,255,0.05)" }}>
-            <p className="text-[9px] font-bold tracking-widest uppercase" style={{ color: "#374151" }}>
-              © 2024 ONE SCOOP NUTRITION. NO WEAKNESS.
-            </p>
-          </div>
-        </div>
-      </footer>
+      <Footer />
     </>
   );
 }

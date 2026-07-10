@@ -4,6 +4,8 @@ import { useCart } from "@/context/CartContext";
 import { useAuth } from "@/context/AuthContext";
 import AuthModal from "./AuthModal";
 
+import { useSiteContent } from "@/context/SiteContentContext";
+
 interface NavbarProps {
   page: Page;
   setPage: (page: Page) => void;
@@ -17,12 +19,19 @@ export default function Navbar({ page, setPage }: NavbarProps) {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const dropdownRef = useRef<HTMLDivElement>(null);
 
+  const brandName = useSiteContent("brand_name", "ONE SCOOP.");
+  const navHome = useSiteContent("nav_home", "HOME");
+  const navShop = useSiteContent("nav_shop", "SHOP");
+  const navMission = useSiteContent("nav_mission", "MISSION");
+  const navOffers = useSiteContent("nav_offers", "OFFERS");
+  const navCommunity = useSiteContent("nav_community", "COMMUNITY");
+
   const links: { label: string; page: Page }[] = [
-    { label: "HOME",      page: "home" },
-    { label: "SHOP",      page: "shop" },
-    { label: "MISSION",   page: "mission" },
-    { label: "OFFERS",    page: "offers" },
-    { label: "COMMUNITY", page: "community" },
+    { label: navHome,      page: "home" },
+    { label: navShop,      page: "shop" },
+    { label: navMission,   page: "mission" },
+    { label: navOffers,    page: "offers" },
+    { label: navCommunity, page: "community" },
     { label: "TRACK ORDER", page: "tracking" },
   ];
 
@@ -47,7 +56,7 @@ export default function Navbar({ page, setPage }: NavbarProps) {
         <nav className="max-w-7xl mx-auto px-4 h-16 flex items-center justify-between">
           <div className="flex items-center gap-2 cursor-pointer shrink-0" onClick={() => setPage("home")}>
             <div className="w-2 h-2 rounded-full" style={{ backgroundColor: "#FF1E42" }} />
-            <span className="text-xl font-black tracking-tighter text-white italic">ONE SCOOP.</span>
+            <span className="text-xl font-black tracking-tighter text-white italic">{brandName}</span>
           </div>
 
           <ul className="hidden lg:flex items-center gap-5 text-[10px] font-bold tracking-[0.2em]">

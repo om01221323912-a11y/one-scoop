@@ -1,5 +1,6 @@
 import { useState, useEffect } from "react";
 import { api, Review } from "@/lib/api";
+import Footer from "@/components/Footer";
 
 const initialTestimonials = [
   {
@@ -363,28 +364,7 @@ export default function Community() {
         </div>
       </section>
 
-      {/* Footer */}
-      <footer className="border-t-4 grid grid-cols-1 md:grid-cols-4 gap-6 px-6 md:px-16 py-12 w-full" style={{ backgroundColor: "#0e0e0e", borderColor: "#e31837" }}>
-        <div className="md:col-span-1">
-          <h4 className="font-black uppercase text-white mb-4 text-2xl" style={{ fontFamily: "'Bebas Neue', 'Inter', sans-serif" }}>ONE SCOOP</h4>
-          <p className="text-sm max-w-xs" style={{ color: "#ad8886" }}>Engineering the next generation of performance fuels. Designed in the gym, proven on the field.</p>
-        </div>
-        {[
-          { heading: "Shop", links: ["All Products", "Bundles", "Gear"] },
-          { heading: "Support", links: ["Shipping & Returns", "Lab Reports", "Contact Us"] },
-          { heading: "Legal", links: ["Privacy Policy", "Terms of Service"] },
-        ].map((col) => (
-          <div key={col.heading} className="flex flex-col gap-3">
-            <h5 className="font-bold uppercase mb-2 text-sm" style={{ color: "#e31837" }}>{col.heading}</h5>
-            {col.links.map((link) => (
-              <a key={link} className="font-bold uppercase text-xs hover:text-white transition-colors" style={{ color: "#ad8886" }} href="#">{link}</a>
-            ))}
-          </div>
-        ))}
-        <div className="md:col-span-4 mt-4">
-          <p className="font-bold uppercase text-xs" style={{ color: "#5d3f3e" }}>© 2024 ONE SCOOP NUTRITION. NO WEAKNESS.</p>
-        </div>
-      </footer>
+      <Footer />
     </main>
   );
 }

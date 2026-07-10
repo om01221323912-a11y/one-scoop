@@ -1,5 +1,7 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Page } from "@/App";
+import { useSiteContent } from "@/context/SiteContentContext";
+import { useAuth } from "@/context/AuthContext";
 
 interface OrderTrackingProps {
   setPage: (page: Page) => void;
@@ -46,11 +48,15 @@ interface Order {
 }
 
 export default function OrderTracking({ setPage }: OrderTrackingProps) {
+  const whatsappNumber = useSiteContent("whatsapp_number", "201221323912");
   const [orderId, setOrderId] = useState("");
   const [email, setEmail] = useState("");
   const [order, setOrder] = useState<Order | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+  const { user, loading: authLoading } = useAuth();
+  const [myOrders, setMyOrders] = useState<Order[]>([]);
+  const [loadingOrders, setLoadingOrders] = useState(false);
 
   async function handleTrack(e: React.FormEvent) {
     e.preventDefault();
@@ -78,6 +84,27 @@ export default function OrderTracking({ setPage }: OrderTrackingProps) {
     }
     setLoading(false);
   }
+
+  // If the user is logged in, fetch their orders and show them
+  useEffect(() => {
+    let mounted = true;
+    if (user) {
+      setLoadingOrders(true);
+      fetch('/api/orders/my', { credentials: 'include' })
+        .then((r) => r.ok ? r.json() : Promise.reject(r))
+        .then((d) => {
+          if (!mounted) return;
+          setMyOrders(d.orders || []);
+          setOrder((d.orders && d.orders[0]) || null);
+        })
+        .catch(() => { if (mounted) { setMyOrders([]); setOrder(null); } })
+        .finally(() => { if (mounted) setLoadingOrders(false); });
+    } else {
+      setMyOrders([]);
+      setOrder(null);
+    }
+    return () => { mounted = false; };
+  }, [user]);
 
   const inputStyle: React.CSSProperties = {
     backgroundColor: "#1f2020",
@@ -111,57 +138,49 @@ export default function OrderTracking({ setPage }: OrderTrackingProps) {
 
       <div className="max-w-2xl mx-auto px-6 py-12">
         <div className="border-2 p-8 mb-8" style={{ borderColor: "#1f2020", backgroundColor: "#0e0e0e" }}>
-          <h2 className="font-black uppercase text-white mb-2" style={{ fontFamily: "'Bebas Neue', 'Inter', sans-serif", fontSize: "1.8rem" }}>
-            TRACK YOUR ORDER
-          </h2>
-          <p className="font-bold text-xs uppercase mb-6" style={{ color: "#6b7280" }}>
-            Enter your order ID and email to see the latest status
-          </p>
-          <form onSubmit={handleTrack} className="space-y-4">
-            <div>
-              <label className="block font-bold uppercase text-[10px] tracking-widest mb-2" style={{ color: "#ad8886" }}>Order ID *</label>
-              <input
-                style={inputStyle}
-                value={orderId}
-                onChange={(e) => setOrderId(e.target.value)}
-                placeholder="e.g. 42"
-                type="number"
-                min="1"
-              />
-            </div>
-            <div>
-              <label className="block font-bold uppercase text-[10px] tracking-widest mb-2" style={{ color: "#ad8886" }}>Email Address *</label>
-              <input
-                style={inputStyle}
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                placeholder="your@email.com"
-                type="email"
-              />
-            </div>
-            {error && (
-              <p className="font-bold text-xs uppercase px-3 py-2 border-l-4" style={{ color: "#e31837", borderColor: "#e31837", backgroundColor: "rgba(227,24,55,0.08)" }}>
-                {error}
-              </p>
+            <h2 className="font-black uppercase text-white mb-2" style={{ fontFamily: "'Bebas Neue', 'Inter', sans-serif", fontSize: "1.8rem" }}>
+              TRACK YOUR ORDER
+            </h2>
+            {!authLoading && !user && (
+              <div>
+                <p className="font-bold text-xs uppercase mb-6" style={{ color: "#6b7280" }}>
+                  Create an account or sign in to place orders and track them from your account.
+                </p>
+                <div className="flex gap-3">
+                  <button onClick={() => { setPage("home"); alert("Please sign in or register from the top-right to continue."); }} className="px-4 py-2 font-bold" style={{ backgroundColor: "#e31837", color: "#fff" }}>Sign In</button>
+                  <button onClick={() => { setPage("home"); alert("Please register from the top-right to continue."); }} className="px-4 py-2 font-bold" style={{ backgroundColor: "#fff", color: "#131313" }}>Create Account</button>
+                </div>
+              </div>
             )}
-            <button
-              type="submit"
-              disabled={loading}
-              className="w-full font-black uppercase py-4 transition-all duration-200 disabled:opacity-60"
-              style={{
-                fontFamily: "'Bebas Neue', 'Inter', sans-serif",
-                fontSize: "1.5rem",
-                backgroundColor: "#e31837",
-                color: "#fff",
-                boxShadow: "4px 4px 0 0 rgba(0,0,0,1)",
-              }}
-              onMouseEnter={(e) => { if (!loading) (e.currentTarget as HTMLButtonElement).style.transform = "translate(-2px,-2px)"; }}
-              onMouseLeave={(e) => { (e.currentTarget as HTMLButtonElement).style.transform = ""; }}
-            >
-              {loading ? "SEARCHING..." : "TRACK ORDER →"}
-            </button>
-          </form>
-        </div>
+
+            {(!authLoading && user) && (
+              <div>
+                <p className="font-bold text-xs uppercase mb-4" style={{ color: "#6b7280" }}>Your orders are listed below — click any order to view details.</p>
+                {loadingOrders ? (
+                  <p className="font-bold">Loading your orders...</p>
+                ) : myOrders.length === 0 ? (
+                  <p className="font-bold">You have no orders yet.</p>
+                ) : (
+                  <div className="space-y-3">
+                    {myOrders.map((o) => (
+                      <button key={o.id} onClick={() => setOrder(o)} className="w-full text-left p-3 border" style={{ backgroundColor: "#1f2020", borderColor: "#353535" }}>
+                        <div className="flex items-center justify-between">
+                          <div>
+                            <p className="font-black text-white">Order #{o.id}</p>
+                            <p className="text-sm" style={{ color: "#6b7280" }}>{new Date(o.createdAt).toLocaleDateString()}</p>
+                          </div>
+                          <div className="text-right">
+                            <p className="font-black" style={{ color: "#e31837" }}>${Number(o.total).toFixed(2)}</p>
+                            <p className="text-sm" style={{ color: "#ad8886" }}>{o.status.toUpperCase()}</p>
+                          </div>
+                        </div>
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </div>
+            )}
+          </div>
 
         {order && (
           <div>
@@ -289,7 +308,7 @@ export default function OrderTracking({ setPage }: OrderTrackingProps) {
             <p className="text-center font-bold text-xs uppercase" style={{ color: "#6b7280" }}>
               Questions?{" "}
               <a
-                href={`https://wa.me/201221323912?text=${encodeURIComponent(`Hi! I have a question about Order #${order.id}`)}`}
+                href={`https://wa.me/${whatsappNumber}?text=${encodeURIComponent(`Hi! I have a question about Order #${order.id}`)}`}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="font-black uppercase"

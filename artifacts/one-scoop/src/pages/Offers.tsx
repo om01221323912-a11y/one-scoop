@@ -1,13 +1,24 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
 import { api, Offer, Product } from "@/lib/api";
 import { useCart } from "@/context/CartContext";
+import { Link } from "wouter";
+import { slugify } from "@/lib/slug";
+import Footer from "@/components/Footer";
 
-function useCountdown(targetSeconds: number) {
-  const [timeLeft, setTimeLeft] = useState(targetSeconds);
+function useCountdown(targetDateStr?: string) {
+  const [timeLeft, setTimeLeft] = useState(0);
   useEffect(() => {
-    const t = setInterval(() => setTimeLeft((s) => Math.max(0, s - 1)), 1000);
+    if (!targetDateStr) return;
+    const targetDate = new Date(targetDateStr).getTime();
+    const update = () => {
+      const now = new Date().getTime();
+      const diff = Math.max(0, Math.floor((targetDate - now) / 1000));
+      setTimeLeft(diff);
+    };
+    update();
+    const t = setInterval(update, 1000);
     return () => clearInterval(t);
-  }, []);
+  }, [targetDateStr]);
   const h = String(Math.floor(timeLeft / 3600)).padStart(2, "0");
   const m = String(Math.floor((timeLeft % 3600) / 60)).padStart(2, "0");
   const s = String(timeLeft % 60).padStart(2, "0");
@@ -17,17 +28,28 @@ function useCountdown(targetSeconds: number) {
 export default function Offers() {
   const { addItem } = useCart();
   const [offers, setOffers] = useState<Offer[]>([]);
+  const [offersMeta, setOffersMeta] = useState<any>({});
   const [allProducts, setAllProducts] = useState<Product[]>([]);
   const [loading, setLoading] = useState(true);
   const [added, setAdded] = useState<number | null>(null);
-  const { h, m, s } = useCountdown(11 * 3600 + 47 * 60 + 33);
+  const { h, m, s } = useCountdown(offersMeta.countdownTargetDate);
+  const [shippingSettings, setShippingSettings] = useState<{ shippingCost: number; freeShippingEnabled: boolean; freeShippingThreshold: number; deliveryLabel: string; } | null>(null);
 
   useEffect(() => {
-    Promise.all([api.offers.list(), api.products.list()]).then(([ofrs, prods]) => {
-      setOffers(ofrs);
+    Promise.all([api.offers.list(), api.products.list()]).then(([ofrsData, prods]) => {
+      setOffers(ofrsData.offers || []);
+      setOffersMeta(ofrsData.meta || {});
       setAllProducts(prods);
       setLoading(false);
     }).catch(() => setLoading(false));
+    (async () => {
+      try {
+        const res = await fetch('/api/shipping-settings');
+        if (!res.ok) return;
+        const d = await res.json();
+        setShippingSettings(d.settings || null);
+      } catch {}
+    })();
   }, []);
 
   function handleGrabDeal(offer: Offer) {
@@ -44,6 +66,7 @@ export default function Offers() {
         badge: offer.save,
         img: offer.img,
         category: "bundle",
+        description: offer.desc,
       };
       addItem(bundleProduct);
     } else {
@@ -55,6 +78,7 @@ export default function Offers() {
         badge: offer.save,
         img: offer.img,
         category: "bundle",
+        description: offer.desc,
       };
       addItem(fallback);
     }
@@ -69,8 +93,9 @@ export default function Offers() {
       {/* Hero Banner */}
       <header
         className="relative w-full py-16 px-6 md:px-16 overflow-hidden border-b-4"
-        style={{ backgroundColor: "#0e0e0e", borderColor: "#e31837" }}
+        style={{ backgroundColor: "#0e0e0e", borderColor: "#e31837", backgroundImage: offersMeta.heroImage ? `url(${offersMeta.heroImage})` : undefined, backgroundSize: "cover", backgroundPosition: "center" }}
       >
+        {offersMeta.heroImage && <div className="absolute inset-0 bg-black/70 pointer-events-none" />}
         <div
           className="absolute inset-0 pointer-events-none"
           style={{ background: "repeating-linear-gradient(45deg, transparent, transparent 10px, rgba(227,24,55,0.06) 10px, rgba(227,24,55,0.06) 20px)" }}
@@ -79,17 +104,16 @@ export default function Offers() {
           <div className="flex flex-col md:flex-row items-start md:items-end justify-between gap-6">
             <div>
               <span className="inline-block px-4 py-1 font-bold uppercase text-xs tracking-widest mb-4" style={{ backgroundColor: "#e31837", color: "#fff" }}>
-                LIMITED TIME OFFERS
+                {offersMeta.heroBadge || "LIMITED TIME OFFERS"}
               </span>
               <h1
-                className="uppercase italic font-black leading-none text-white"
+                className="uppercase italic font-black leading-none text-white whitespace-pre-line"
                 style={{ fontFamily: "'Bebas Neue', 'Inter', sans-serif", fontSize: "clamp(48px, 8vw, 96px)", lineHeight: 0.9 }}
               >
-                FUEL UP.<br />
-                <span style={{ color: "#e31837" }}>PAY LESS.</span>
+                {offersMeta.heroTitle ? offersMeta.heroTitle : <>FUEL UP.<br /><span style={{ color: "#e31837" }}>PAY LESS.</span></>}
               </h1>
-              <p className="mt-4 font-bold max-w-lg" style={{ color: "#ad8886" }}>
-                UNBEATABLE BUNDLES BUILT FOR SERIOUS ATHLETES. STACK YOUR SAVINGS BEFORE THEY'RE GONE.
+              <p className="mt-4 font-bold max-w-lg whitespace-pre-line" style={{ color: "#ad8886" }}>
+                {offersMeta.heroSubtitle || "UNBEATABLE BUNDLES BUILT FOR SERIOUS ATHLETES. STACK YOUR SAVINGS BEFORE THEY'RE GONE."}
               </p>
             </div>
 
@@ -126,7 +150,10 @@ export default function Offers() {
           </div>
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-            {offers.map((deal) => (
+            {offers
+              .filter((deal: any) => deal.isActive !== false)
+              .sort((a: any, b: any) => (a.displayOrder ?? 999) - (b.displayOrder ?? 999))
+              .map((deal) => (
               <div
                 key={deal.id}
                 className="group relative border-2 transition-all duration-300 hover:-translate-y-2 flex flex-col"
@@ -141,31 +168,75 @@ export default function Offers() {
                 </div>
 
                 {/* Image */}
-                <div className="w-full overflow-hidden" style={{ height: 240, backgroundColor: "#2a2a2a" }}>
+                <Link href={`/offers/${slugify(deal.title)}`} className="w-full overflow-hidden block" style={{ height: 240, backgroundColor: "#2a2a2a" }}>
                   <img
                     src={deal.img}
                     alt={deal.title}
+                    loading="lazy"
                     className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
                   />
-                </div>
+                </Link>
 
                 {/* Content */}
                 <div className="p-6 flex flex-col flex-grow">
-                  <h2
-                    className="uppercase font-black text-white leading-none mb-1"
-                    style={{ fontFamily: "'Bebas Neue', 'Inter', sans-serif", fontSize: "2rem" }}
+                  <Link
+                    href={`/offers/${slugify(deal.title)}`}
+                    className="uppercase font-black text-white leading-none mb-1 block hover:text-[#e31837] transition-colors"
+                    style={{ fontFamily: "'Bebas Neue', 'Inter', sans-serif", fontSize: "2rem", textDecoration: "none" }}
                   >
                     {deal.title}
-                  </h2>
+                  </Link>
                   <p className="text-xs font-bold uppercase tracking-wider mb-3" style={{ color: "#ad8886" }}>
                     {deal.subtitle}
                   </p>
-                  <p className="text-sm mb-6 flex-grow" style={{ color: "#9ca3af", lineHeight: 1.6 }}>
+                  <p className="text-sm mb-4 flex-grow" style={{ color: "#9ca3af", lineHeight: 1.6 }}>
                     {deal.desc}
                   </p>
 
+                  {/* Linked Product Badges */}
+                  {deal.products && deal.products.length > 0 && (
+                    <div style={{ display: "flex", flexWrap: "wrap", gap: 6, marginBottom: 16 }}>
+                      {deal.products.map((prodName: string) => (
+                        <Link
+                          key={prodName}
+                          href={`/products/${slugify(prodName)}`}
+                          onClick={(e: React.MouseEvent) => e.stopPropagation()}
+                          style={{
+                            display: "inline-flex",
+                            alignItems: "center",
+                            gap: 4,
+                            padding: "4px 10px",
+                            fontSize: 11,
+                            fontWeight: 700,
+                            color: "#e4e2e1",
+                            backgroundColor: "rgba(227,24,55,0.15)",
+                            border: "1px solid rgba(227,24,55,0.3)",
+                            borderRadius: 4,
+                            textDecoration: "none",
+                            textTransform: "uppercase",
+                            letterSpacing: "0.03em",
+                            transition: "all 0.2s",
+                            cursor: "pointer",
+                          }}
+                          onMouseEnter={(e: React.MouseEvent<HTMLAnchorElement>) => {
+                            e.currentTarget.style.backgroundColor = "rgba(227,24,55,0.35)";
+                            e.currentTarget.style.borderColor = "#e31837";
+                          }}
+                          onMouseLeave={(e: React.MouseEvent<HTMLAnchorElement>) => {
+                            e.currentTarget.style.backgroundColor = "rgba(227,24,55,0.15)";
+                            e.currentTarget.style.borderColor = "rgba(227,24,55,0.3)";
+                          }}
+                        >
+                          <span style={{ fontSize: 10, color: "#e31837" }}>●</span>
+                          {prodName}
+                          <span style={{ fontSize: 10, opacity: 0.5 }}>→</span>
+                        </Link>
+                      ))}
+                    </div>
+                  )}
+
                   {/* Price row */}
-                  <div className="flex items-end justify-between">
+                  <div className="flex flex-wrap gap-4 items-end justify-between">
                     <div>
                       <span className="inline-block px-2 py-0.5 text-xs font-black uppercase mb-1" style={{ backgroundColor: "#e31837", color: "#fff" }}>
                         {deal.save}
@@ -213,45 +284,29 @@ export default function Offers() {
         )}
 
         {/* Promo strip */}
-        <div
+          <div
           className="mt-16 flex flex-col md:flex-row items-center justify-between gap-4 px-8 py-6 border-l-4"
           style={{ backgroundColor: "#0e0e0e", borderColor: "#e31837" }}
         >
           {[
-            { icon: "🚚", text: "FREE SHIPPING ON ORDERS OVER $75" },
-            { icon: "🔬", text: "100% LAB VERIFIED PRODUCTS" },
-            { icon: "🔄", text: "30-DAY MONEY-BACK GUARANTEE" },
-          ].map((item) => (
-            <div key={item.text} className="flex items-center gap-3">
-              <span className="text-2xl">{item.icon}</span>
-              <span className="font-bold text-xs uppercase tracking-widest" style={{ color: "#e4e2e1" }}>{item.text}</span>
+            offersMeta.promo1 || `🚚 FREE SHIPPING ON ORDERS OVER $${shippingSettings ? Number(shippingSettings.freeShippingThreshold).toFixed(0) : "—"}`,
+            offersMeta.promo2 || "🔬 100% LAB VERIFIED PRODUCTS",
+            offersMeta.promo3 || "🔄 30-DAY MONEY-BACK GUARANTEE",
+          ].map((text, idx) => {
+            const firstSpace = text.indexOf(" ");
+            const icon = firstSpace > 0 ? text.substring(0, firstSpace) : "";
+            const textLabel = firstSpace > 0 ? text.substring(firstSpace + 1) : text;
+            return (
+            <div key={idx} className="flex items-center gap-3">
+              {icon && <span className="text-2xl">{icon}</span>}
+              <span className="font-bold text-xs uppercase tracking-widest" style={{ color: "#e4e2e1" }}>{textLabel}</span>
             </div>
-          ))}
+            );
+          })}
         </div>
       </section>
 
-      {/* Footer */}
-      <footer className="border-t-4 grid grid-cols-1 md:grid-cols-4 gap-6 px-6 md:px-16 py-12 w-full" style={{ backgroundColor: "#0e0e0e", borderColor: "#e31837" }}>
-        <div className="md:col-span-1">
-          <h4 className="font-black uppercase text-white mb-4 text-2xl" style={{ fontFamily: "'Bebas Neue', 'Inter', sans-serif" }}>ONE SCOOP</h4>
-          <p className="text-sm max-w-xs" style={{ color: "#ad8886" }}>Engineering the next generation of performance fuels.</p>
-        </div>
-        {[
-          { heading: "Shop", links: ["All Products", "Bundles", "Gear"] },
-          { heading: "Support", links: ["Shipping & Returns", "Lab Reports", "Contact Us"] },
-          { heading: "Legal", links: ["Privacy Policy", "Terms of Service"] },
-        ].map((col) => (
-          <div key={col.heading} className="flex flex-col gap-3">
-            <h5 className="font-bold uppercase mb-2 text-sm" style={{ color: "#e31837" }}>{col.heading}</h5>
-            {col.links.map((link) => (
-              <a key={link} className="font-bold uppercase text-xs hover:text-white transition-colors" style={{ color: "#ad8886" }} href="#">{link}</a>
-            ))}
-          </div>
-        ))}
-        <div className="md:col-span-4 mt-4">
-          <p className="font-bold uppercase text-xs" style={{ color: "#5d3f3e" }}>© 2024 ONE SCOOP NUTRITION. NO WEAKNESS.</p>
-        </div>
-      </footer>
+      <Footer />
     </main>
   );
 }

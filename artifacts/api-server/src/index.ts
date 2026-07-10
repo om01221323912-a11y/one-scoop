@@ -1,3 +1,4 @@
+import "dotenv/config";
 import app from "./app";
 import { logger } from "./lib/logger";
 import { db } from "@workspace/db";
@@ -32,19 +33,31 @@ async function ensureSessionTable() {
 
 async function seedAdmin() {
   try {
-    const adminEmail = process.env.ADMIN_EMAIL || "admin@onescoop.com";
-    const adminPassword = process.env.ADMIN_PASSWORD || "Admin@OneScoop2024";
-    const existing = await db.select().from(usersTable).where(eq(usersTable.email, adminEmail)).limit(1);
+    const adminEmail = process.env.ADMIN_EMAIL;
+    const adminPassword = process.env.ADMIN_PASSWORD;
+
+    if (process.env.NODE_ENV === "production" && (!adminEmail || !adminPassword)) {
+      logger.error("CRITICAL SECURITY WARNING: ADMIN_EMAIL and ADMIN_PASSWORD are not set in production. Admin account seed will not execute.");
+      return;
+    }
+
+    const email = adminEmail || "admin@onescoop.com";
+    const password = adminPassword || "Admin@OneScoop2024";
+
+    const existing = await db.select().from(usersTable).where(eq(usersTable.email, email)).limit(1);
+    const passwordHash = await bcrypt.hash(password, 12);
     if (existing.length === 0) {
-      const passwordHash = await bcrypt.hash(adminPassword, 12);
       await db.insert(usersTable).values({
-        email: adminEmail,
+        email,
         passwordHash,
         name: "Admin",
         role: "admin",
         isVerified: true,
       });
-      logger.info({ adminEmail }, "Admin account created");
+      logger.info({ adminEmail: email }, "Admin account created");
+    } else {
+      await db.update(usersTable).set({ passwordHash }).where(eq(usersTable.email, email));
+      logger.info({ adminEmail: email }, "Admin password updated during seed");
     }
   } catch (err) {
     logger.error({ err }, "Failed to seed admin account");

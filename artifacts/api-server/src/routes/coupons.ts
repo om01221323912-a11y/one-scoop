@@ -33,16 +33,18 @@ router.post("/coupons/validate", async (req, res) => {
       res.status(400).json({ error: "This coupon has reached its usage limit" });
       return;
     }
-    if (orderTotal !== undefined && orderTotal < coupon.minOrderAmount) {
-      res.status(400).json({ error: `Minimum order of $${coupon.minOrderAmount.toFixed(2)} required` });
+    const minOrder = Number(coupon.minOrderAmount);
+    const discountValue = Number(coupon.discountValue);
+    if (orderTotal !== undefined && orderTotal < minOrder) {
+      res.status(400).json({ error: `Minimum order of $${minOrder.toFixed(2)} required` });
       return;
     }
 
     let discountAmount = 0;
     if (coupon.discountType === "percentage") {
-      discountAmount = (orderTotal || 0) * (coupon.discountValue / 100);
+      discountAmount = (orderTotal || 0) * (discountValue / 100);
     } else {
-      discountAmount = coupon.discountValue;
+      discountAmount = discountValue;
     }
 
     res.json({
